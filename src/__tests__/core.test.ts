@@ -50,3 +50,27 @@ describe("numbering", () => {
     expect(nextNumber([], "incoming", "و/")).toBe("و/1");
   });
 });
+
+import { parseRange, sheetCount, defaultPrintSettings, printerHasPaper } from "../lib/print";
+
+describe("print helpers", () => {
+  it("parses page ranges with Arabic digits and commas", () => {
+    expect(parseRange("1-3, 5", 10)).toEqual([1, 2, 3, 5]);
+    expect(parseRange("٢-١، ٤", 5)).toEqual([1, 2, 4]);
+    expect(parseRange("0", 5)).toBeNull();
+    expect(parseRange("3-9", 5)).toBeNull();
+    expect(parseRange("abc", 5)).toBeNull();
+  });
+  it("counts sheets with pages per sheet and two-sided", () => {
+    const s = defaultPrintSettings();
+    expect(sheetCount(5, s)).toBe(5);
+    expect(sheetCount(5, { ...s, duplex: "long" })).toBe(3);
+    expect(sheetCount(5, { ...s, perSheet: 2, duplex: "long" })).toBe(2);
+  });
+  it("matches printer paper names", () => {
+    const p = { name: "x", isDefault: true, offline: false, status: 3, driver: "", port: "", network: false, color: true, duplex: false, papers: ["A4", "B5 (JIS)"] };
+    expect(printerHasPaper(p, "A4")).toBe(true);
+    expect(printerHasPaper(p, "B5")).toBe(true);
+    expect(printerHasPaper(p, "Legal")).toBe(false);
+  });
+});

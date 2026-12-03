@@ -1,5 +1,6 @@
 //! UniArchive desktop shell: window, exports and the in-app updater (GitHub Releases + SHA-256).
 
+mod printing;
 mod updates;
 
 use std::path::PathBuf;
@@ -49,6 +50,8 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             save_export,
+            printing::list_printers,
+            printing::print_page,
             updates::check_updates,
             updates::download_update,
             updates::install_update

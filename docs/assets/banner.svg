@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" font-family="IBM Plex Sans Arabic, Segoe UI, system-ui, sans-serif">
+<defs>
+<linearGradient id="bgb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#06140d"/><stop offset="1" stop-color="#12321f"/></linearGradient>
+<pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="#ffffff" fill-opacity=".06"/></pattern>
+<linearGradient id="name" x1="0" y1="0" x2="1" y2="0"><stop offset=".25" stop-color="#ffffff"/><stop offset="1" stop-color="#f0c674"/></linearGradient>
+<linearGradient id="line" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c8963a"/><stop offset="1" stop-color="#f1cf7b"/></linearGradient>
+<radialGradient id="halo"><stop offset="0" stop-color="#f1cf7b" stop-opacity=".35"/><stop offset=".45" stop-color="#2e9e6a" stop-opacity=".12"/><stop offset=".7" stop-color="#2e9e6a" stop-opacity="0"/></radialGradient>
+<style>
+.f{transform-box:fill-box;transform-origin:center;animation:pop 4s cubic-bezier(.34,1.4,.64,1) infinite}
+.f0{animation-delay:.5s}.f1{animation-delay:.75s}.f2{animation-delay:1s}.f3{animation-delay:1.25s}
+@keyframes pop{0%{transform:scale(0)}8%{transform:scale(1.25)}12%,88%{transform:scale(1)}100%{transform:scale(0)}}
+.ic{animation:float 3.2s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(-4px)}50%{transform:translateY(4px)}}
+.ul{animation:grow 1.2s cubic-bezier(.22,1,.36,1) both}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.f,.ic,.ul{animation:none}}
+</style>
+</defs>
+<rect width="1200" height="340" rx="18" fill="url(#bgb)"/>
+<rect width="1200" height="340" rx="18" fill="url(#dots)"/>
+<text x="70" y="128" font-size="68" font-weight="700" fill="url(#name)" font-family="Segoe UI, system-ui, sans-serif">UniArchive</text>
+<rect class="ul" x="72" y="148" width="150" height="4" rx="2" fill="url(#line)" style="transform-origin:72px 150px"/>
+<text x="70" y="192" font-size="22" fill="#cfe3d8">University digital archive · letters, orders and records with their scans</text>
+<text x="70" y="232" font-size="22" font-weight="700" fill="#f0c674"><tspan>أرشيف الجامعة الإلكتروني: الوارد والصادر والأوامر مع نسخها الممسوحة</tspan></text>
+<g transform="translate(70 262)"><rect width="100.5" height="30" rx="15" fill="#ffffff" fill-opacity=".06" stroke="#f0c674" stroke-opacity=".45"/><text x="50.25" y="20" text-anchor="middle" fill="#f0c674" font-size="13" font-weight="600" letter-spacing="1">OFFLINE</text></g><g transform="translate(182.5 262)"><rect width="167" height="30" rx="15" fill="#ffffff" fill-opacity=".06" stroke="#f0c674" stroke-opacity=".45"/><text x="83.5" y="20" text-anchor="middle" fill="#f0c674" font-size="13" font-weight="600" letter-spacing="1">عربي · ENGLISH</text></g><g transform="translate(361.5 262)"><rect width="100.5" height="30" rx="15" fill="#ffffff" fill-opacity=".06" stroke="#f0c674" stroke-opacity=".45"/><text x="50.25" y="20" text-anchor="middle" fill="#f0c674" font-size="13" font-weight="600" letter-spacing="1">WINDOWS</text></g>
+<circle cx="1000" cy="170" r="150" fill="url(#halo)"/>
+<g class="ic"><svg x="880" y="50" width="240" height="240" viewBox="0 0 96 96">
+  <defs>
+    <linearGradient id="ig" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1f7250"/><stop offset="1" stop-color="#06261a"/></linearGradient>
+    <linearGradient id="igold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3cc"/><stop offset=".45" stop-color="#f1cf7b"/><stop offset="1" stop-color="#c8963a"/></linearGradient>
+  </defs>
+  <rect width="96" height="96" rx="22" fill="url(#ig)"/>
+  <rect x="30" y="16" width="36" height="42" rx="4" fill="#fff"/>
+  <rect x="36" y="25" width="18" height="3" rx="1.5" fill="#0f4a31"/>
+  <circle class="f f0" cx="38" cy="36" r="3" fill="#1f7250"/><circle class="f f1" cx="48" cy="36" r="3" fill="#1f7250"/><circle class="f f2" cx="58" cy="36" r="3" fill="#c8963a"/><circle class="f f3" cx="38" cy="46" r="3" fill="#1f7250"/>
+  <path d="M18 46h60v28a6 6 0 0 1-6 6H24a6 6 0 0 1-6-6z" fill="url(#igold)"/>
+  <rect x="15" y="42" width="66" height="10" rx="3" fill="#f1cf7b"/>
+  <rect x="38" y="60" width="20" height="6" rx="3" fill="#0f4a31" opacity=".85"/>
+</svg></g>
+</svg>

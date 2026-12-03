@@ -64,6 +64,8 @@ export function Popover({
     };
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        // Close only this popover: without preventDefault a surrounding <dialog> would close too.
+        e.preventDefault();
         e.stopPropagation();
         onClose();
         anchor.current?.focus();

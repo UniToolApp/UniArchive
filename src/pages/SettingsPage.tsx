@@ -199,7 +199,7 @@ export function SettingsPage() {
               <div>
                 <div className="font-display text-[18px] font-bold">UniArchive</div>
                 <div className="text-[12.5px] text-muted">{t("app.tagline")}</div>
-                <div className="tabular text-[12px] text-muted" dir="ltr" style={{ textAlign: "start" }}>v{APP_VERSION} · {t("app.credit")}</div>
+                <div className="tabular text-[12px] text-muted" dir="ltr" style={{ textAlign: "start" }}>v{APP_VERSION}</div>
               </div>
             </div>
             <Row label={t("settings.autoUpdate")}>

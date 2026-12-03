@@ -4258,7 +4258,7 @@ dependencies = [
 
 [[package]]
 name = "uniarchive"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "dirs 6.0.0",
  "futures-util",
@@ -4271,6 +4271,8 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-opener",
  "tokio",
+ "webview2-com",
+ "windows-core",
 ]
 
 [[package]]

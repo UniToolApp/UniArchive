@@ -9,6 +9,12 @@ export interface AttachmentMeta {
   type: string;
   size: number;
   addedAt: number;
+  /** Text read from the file (OCR or the PDF's own text). Pages separated by \f. */
+  text?: string;
+  ocrAt?: number;
+  ocrFailed?: boolean;
+  /** Came from the scanner inside the app. */
+  scanned?: boolean;
 }
 
 export interface HistoryEntry {

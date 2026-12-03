@@ -313,8 +313,16 @@ pub async fn download_update(app: AppHandle, url: String, sums_url: Option<Strin
     }
 }
 
+/// Arguments for the Tauri NSIS installer: passive (progress only, no questions, closes the running app
+/// itself), update mode (keeps shortcuts), and relaunch UniArchive when done.
+pub const INSTALLER_ARGS: &str = "/P /UPDATE /R";
+
+/// Start the verified installer and quit so it can replace the files.
+/// Launched through the Windows shell (ShellExecute), not CreateProcess: an installer that asks for
+/// permission gets the normal Windows prompt instead of failing with "requires elevation" (error 740).
+/// A freshly downloaded file can be briefly locked by antivirus scanning, so a few retries are made.
 #[tauri::command]
-pub fn install_update(app: AppHandle, file_name: String) -> Result<(), String> {
+pub async fn install_update(app: AppHandle, file_name: String) -> Result<(), String> {
     if !valid_installer_name(&file_name) {
         return Err("invalid installer name".into());
     }
@@ -322,10 +330,62 @@ pub fn install_update(app: AppHandle, file_name: String) -> Result<(), String> {
     if !path.is_file() {
         return Err("installer not found".into());
     }
-    std::process::Command::new(&path).spawn().map_err(|e| e.to_string())?;
-    // Quit so the installer can replace the files.
-    app.exit(0);
-    Ok(())
+    let mut last = String::new();
+    for attempt in 0..6 {
+        if attempt > 0 {
+            tokio::time::sleep(Duration::from_millis(700)).await;
+        }
+        match launch_installer(&path) {
+            Ok(()) => {
+                // Give the installer a moment to start before the app goes away.
+                tokio::time::sleep(Duration::from_millis(400)).await;
+                app.exit(0);
+                return Ok(());
+            }
+            Err(e) if e.cancelled => return Err("install cancelled".into()),
+            Err(e) => last = e.message,
+        }
+    }
+    Err(format!("could not start the installer: {last}"))
+}
+
+/// Folder with the downloaded installer, so the user can run it by hand if needed.
+#[tauri::command]
+pub fn updates_folder(app: AppHandle) -> Result<String, String> {
+    Ok(updates_dir(&app)?.to_string_lossy().into_owned())
+}
+
+struct LaunchError {
+    message: String,
+    cancelled: bool,
+}
+
+#[cfg(windows)]
+fn launch_installer(path: &std::path::Path) -> Result<(), LaunchError> {
+    use windows::core::HSTRING;
+    use windows::Win32::UI::Shell::ShellExecuteW;
+    use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+    let file = HSTRING::from(path.as_os_str());
+    let args = HSTRING::from(INSTALLER_ARGS);
+    let dir = HSTRING::from(path.parent().map(|p| p.as_os_str()).unwrap_or_default());
+    let code = unsafe { ShellExecuteW(None, &HSTRING::from("open"), &file, &args, &dir, SW_SHOWNORMAL) }.0 as isize;
+    if code > 32 {
+        return Ok(());
+    }
+    // ShellExecute returns a small error code; 5 = access denied, which is also what a declined
+    // permission prompt (ERROR_CANCELLED) surfaces as on some systems.
+    let os = std::io::Error::last_os_error();
+    let cancelled = os.raw_os_error() == Some(1223);
+    Err(LaunchError { message: format!("code {code}: {os}"), cancelled })
+}
+
+#[cfg(not(windows))]
+fn launch_installer(path: &std::path::Path) -> Result<(), LaunchError> {
+    std::process::Command::new(path)
+        .args(INSTALLER_ARGS.split(' '))
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| LaunchError { message: e.to_string(), cancelled: false })
 }
 
 #[cfg(test)]

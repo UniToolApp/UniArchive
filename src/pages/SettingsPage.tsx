@@ -1,10 +1,12 @@
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
+import { queueOcr, unreadAttachments, useOcr } from "../lib/ocr";
 import {
   ArrowDownCircle, Database, Download, Eraser, ExternalLink, Info, Keyboard, Languages, Monitor, Moon, Navigation, Palette, RefreshCw, RotateCcw, Sparkles, Sun, Upload, CheckCircle2, AlertTriangle, ChevronDown,
+  FolderOpen, ScanText,
 } from "lucide-react";
 import { cn } from "../lib/cn";
 import { fmtDate, useT, type TKey } from "../lib/i18n";
-import { APP_VERSION, REPO, isTauri, openUrl, pickFiles } from "../lib/native";
+import { APP_VERSION, REPO, invoke, isTauri, openUrl, pickFiles } from "../lib/native";
 import {
   NAV_GROUPS, UNHIDEABLE, ZOOM_STEPS, defaultNav, usePrefs, type Accent, type Backdrop, type Density, type Motion, type NavPos, type NavSize, type NavTone, type Theme,
 } from "../lib/prefs";
@@ -49,6 +51,36 @@ function PosPreview({ pos }: { pos: NavPos }) {
       {pos === "bottom" && <span className="absolute bottom-1 left-1/2 h-1.5 w-8 -translate-x-1/2 rounded-full bg-sidebar" />}
       {side && <span className="absolute inset-y-0 w-3 bg-sidebar" style={{ [side]: 0 }} />}
     </span>
+  );
+}
+
+/** Text recognition: automatic reading and catching up on older attachments. */
+function OcrCard() {
+  const t = useT();
+  const auto = usePrefs((s) => s.autoOcr);
+  const set = usePrefs((s) => s.set);
+  const docs = useData((s) => s.docs);
+  const busy = useOcr((s) => Object.keys(s.running).length + s.queued.length);
+  // Recount whenever documents change (text arrives in the background).
+  const unread = useMemo(() => unreadAttachments().length, [docs]);
+  return (
+    <Card>
+      <CardHeader title={t("ocr.section")} icon={<ScanText />} />
+      <CardBody>
+        <Row label={t("ocr.auto")} hint={t("ocr.autoHint")}>
+          <Switch checked={auto} onChange={(v) => set("autoOcr", v)} aria-label={t("ocr.auto")} />
+        </Row>
+        <div className="flex flex-wrap items-center gap-3 pt-4">
+          <Button
+            disabled={!unread || busy > 0}
+            loading={busy > 0}
+            onClick={() => { const items = unreadAttachments(); queueOcr(items); toast.info(t("ocr.started", { n: items.length })); }}
+          >
+            <ScanText />{unread ? t("ocr.readAll", { n: unread }) : t("ocr.allDone")}
+          </Button>
+        </div>
+      </CardBody>
+    </Card>
   );
 }
 
@@ -173,6 +205,8 @@ export function SettingsPage() {
           </CardBody>
         </Card>
 
+        <OcrCard />
+
         <Card>
           <CardHeader title={t("settings.data")} icon={<Database />} />
           <CardBody>
@@ -258,7 +292,7 @@ export function UpdatesPage() {
                 ) : !u.download ? (
                   <Button variant="primary" className="w-full" onClick={() => u.downloadLatest()}><Download />{t("upd.download")} v{latest.version}</Button>
                 ) : u.download.phase === "ready" ? (
-                  <Button variant="primary" className="u-pulse w-full" onClick={() => u.install()}><RefreshCw />{t("upd.install")}</Button>
+                  <Button variant="primary" className={cn("w-full", !u.installing && "u-pulse")} loading={u.installing} onClick={() => u.install()}>{!u.installing && <RefreshCw />}{u.installing ? t("upd.installing") : t("upd.install")}</Button>
                 ) : (
                   <div>
                     <div className="mb-1.5 flex justify-between text-[12px]">
@@ -284,6 +318,16 @@ export function UpdatesPage() {
                     {t("common.details")}
                   </button>
                   {showDetail && <pre className="mt-2 max-h-40 overflow-auto rounded-md bg-surface-2 p-2 text-[11px] whitespace-pre-wrap" dir="ltr">{u.error.detail}</pre>}
+                  {(u.error.code === "install" || u.error.code === "installCancelled") && (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <Button size="sm" variant="primary" onClick={() => u.install()}><RefreshCw />{t("upd.retryInstall")}</Button>
+                      <Button size="sm" onClick={async () => {
+                        const dir = await invoke<string>("updates_folder");
+                        const m = await import("@tauri-apps/plugin-opener");
+                        await m.revealItemInDir(dir);
+                      }}><FolderOpen />{t("upd.openInstaller")}</Button>
+                    </div>
+                  )}
                 </div>
               </CardBody>
             </Card>

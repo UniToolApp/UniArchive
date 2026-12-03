@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  ArrowDown, ArrowUp, Columns3, Copy, ExternalLink, FileText, Lock, Paperclip, RotateCcw, Star, Trash2, Upload, CheckCircle2,
+  ArrowDown, ArrowUp, Columns3, Copy, ExternalLink, FileText, Lock, Paperclip, RotateCcw, Star, Trash2, Upload, CheckCircle2, ScanText,
 } from "lucide-react";
-import { cn, daysBetween, todayISO } from "../lib/cn";
+import { cn, daysBetween, normalize, todayISO } from "../lib/cn";
+import { matchesFields, snippet } from "../lib/ocr";
 import { fmtDate, useT, type TKey } from "../lib/i18n";
 import { usePrefs } from "../lib/prefs";
 import { navigate } from "../lib/router";
@@ -97,8 +98,9 @@ function ColumnsButton({ cols, setCols, all }: { cols: ColId[]; setCols: (c: Col
 }
 
 export function DocTable({
-  docs, tableId, trash, defaults, toolbar,
-}: { docs: ArchiveDoc[]; tableId: string; trash?: boolean; defaults?: ColId[]; toolbar?: ReactNode }) {
+  docs, tableId, trash, defaults, toolbar, query,
+}: { docs: ArchiveDoc[]; tableId: string; trash?: boolean; defaults?: ColId[]; toolbar?: ReactNode; query?: string }) {
+  const qn = query ? normalize(query).replace(/\s+/g, " ") : "";
   const t = useT();
   const lang = usePrefs((s) => s.lang);
   const { departments, categories, saveDoc, trash: trashDocs, restore } = useData();
@@ -177,7 +179,18 @@ export function DocTable({
           <span className="flex min-w-0 items-center gap-2">
             {d.secrecy !== "normal" && <span title={t(`secrecy.${d.secrecy}`)}><Lock className="size-3.5 shrink-0 text-danger" /></span>}
             {d.priority !== "normal" && <Badge tone="danger">{t(`priority.${d.priority}`)}</Badge>}
-            <span className="truncate font-medium" dir="auto">{d.subject || <span className="text-muted">{t("doc.untitled")}</span>}</span>
+            <span className="min-w-0">
+              <span className="block truncate font-medium" dir="auto">{d.subject || <span className="text-muted">{t("doc.untitled")}</span>}</span>
+              {qn && !matchesFields(d, qn, normalize) && (() => {
+                const h = snippet(d, qn, normalize);
+                return h ? (
+                  <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11.5px] text-muted" title={t("ocr.foundIn", { name: h.att.name })}>
+                    <ScanText className="size-3 shrink-0 text-accent" />
+                    <span className="truncate" dir="auto">{h.before}<mark className="rounded-sm bg-accent-soft px-0.5 text-accent-strong">{h.match}</mark>{h.after}</span>
+                  </span>
+                ) : null;
+              })()}
+            </span>
           </span>
         );
       case "party": return <span className="block max-w-56 truncate text-muted" dir="auto">{d.party || "—"}</span>;

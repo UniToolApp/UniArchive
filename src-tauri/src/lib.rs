@@ -1,6 +1,7 @@
-//! UniArchive desktop shell: window, exports and the in-app updater (GitHub Releases + SHA-256).
+//! UniArchive desktop shell: window, exports, printing, scanning and the in-app updater (GitHub Releases + SHA-256).
 
 mod printing;
+mod scanning;
 mod updates;
 
 use std::path::PathBuf;
@@ -48,13 +49,19 @@ async fn save_export(name: String, data: Vec<u8>) -> Result<String, String> {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .manage(scanning::ScanState::default())
         .invoke_handler(tauri::generate_handler![
             save_export,
             printing::list_printers,
             printing::print_page,
+            scanning::list_scanners,
+            scanning::scan,
+            scanning::cancel_scan,
+            scanning::read_scan_page,
             updates::check_updates,
             updates::download_update,
-            updates::install_update
+            updates::install_update,
+            updates::updates_folder
         ])
         .run(tauri::generate_context!())
         .expect("error while running UniArchive");

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, FilePlus2, FileText, Keyboard, Moon, Search, Sparkles, Maximize2 } from "lucide-react";
 import { cn, normalize } from "../../lib/cn";
+import { matchesFields, searchKey, snippet } from "../../lib/ocr";
 import { fmtDate, useT } from "../../lib/i18n";
 import { NAV_GROUPS, resolvedTheme, usePrefs } from "../../lib/prefs";
 import { navigate, useRouter } from "../../lib/router";
@@ -40,7 +41,7 @@ export function CommandPalette() {
       { key: "a:demo", group: "actions" as const, label: t("dash.tryExample"), icon: <Sparkles />, run: () => createDemo() },
     ].filter((r) => match(r.label));
     const docRows: Row[] = (n
-      ? docs.filter((d) => !d.deletedAt && normalize(`${d.number} ${d.subject} ${d.party} ${d.tags.join(" ")}`).includes(n))
+      ? docs.filter((d) => !d.deletedAt && searchKey(d, normalize).includes(n))
       : [...docs].filter((d) => !d.deletedAt).sort((a, b) => b.updatedAt - a.updatedAt)
     )
       .slice(0, 8)
@@ -48,7 +49,7 @@ export function CommandPalette() {
         key: `d:${d.id}`,
         group: "docs" as const,
         label: d.subject || t("doc.untitled"),
-        hint: `${d.number} · ${fmtDate(d.date, lang)}`,
+        hint: (() => { const h = n && !matchesFields(d, n, normalize) ? snippet(d, n, normalize, 40) : null; return h ? `${h.before}${h.match}${h.after}` : `${d.number} · ${fmtDate(d.date, lang)}`; })(),
         icon: <FileText />,
         run: () => navigate({ page: "doc", id: d.id }),
       }));

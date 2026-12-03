@@ -10,7 +10,7 @@ import { navigate } from "./router";
 const MAX_FILE = 200 * 1024 * 1024;
 
 /** Each dropped/picked file becomes a new document with the file attached. */
-export async function importFiles(files: File[], kind: DocKind = "incoming") {
+export async function importFiles(files: File[], kind: DocKind = "incoming", opts: { scanned?: boolean; subject?: string; ocr?: boolean } = {}) {
   const ok = files.filter((f) => {
     if (f.size > MAX_FILE) { toast.error(t("doc.fileTooBig", { name: f.name })); return false; }
     return true;
@@ -21,9 +21,9 @@ export async function importFiles(files: File[], kind: DocKind = "incoming") {
   try {
     for (const f of ok) {
       if (isCancelled(job.id)) { toast.info(t("job.cancelled")); break; }
-      const m: AttachmentMeta = { id: uid(), name: f.name, type: f.type || guessType(f.name), size: f.size, addedAt: Date.now() };
+      const m: AttachmentMeta = { id: uid(), name: f.name, type: f.type || guessType(f.name), size: f.size, addedAt: Date.now(), ...(opts.scanned ? { scanned: true } : {}) };
       await db.files.put(m.id, f);
-      const subject = f.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ");
+      const subject = opts.subject ?? f.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ");
       const d = newDoc(kind, { subject, attachments: [m], history: [{ at: Date.now(), action: "created" }] });
       await db.put("docs", d);
       created.push(d);
@@ -36,6 +36,8 @@ export async function importFiles(files: File[], kind: DocKind = "incoming") {
   if (!created.length) return;
   useData.setState((s) => ({ docs: [...created, ...s.docs] }));
   window.dispatchEvent(new Event("uniarchive:badges"));
+  const { autoOcr } = await import("./ocr");
+  for (const d of created) autoOcr(d.id, d.attachments, opts.ocr);
   if (created.length === 1) navigate({ page: "doc", id: created[0].id });
   else useOverlay.getState().set({ celebrate: { title: t("celebrate.title"), body: t("celebrate.body", { n: created.length }) } });
 }

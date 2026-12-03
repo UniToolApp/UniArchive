@@ -4,6 +4,7 @@ import { useT } from "./lib/i18n";
 import { usePrefs } from "./lib/prefs";
 import { useRouter, navigate } from "./lib/router";
 import { useData } from "./lib/store";
+import { hideSplash, setupCloseAnimation } from "./lib/lifecycle";
 import { scheduleAutoCheck, useUpdates } from "./lib/updates";
 import { AppShell } from "./components/shell/shell";
 import { Celebrate, ConfirmHost, ContextMenuHost, JobBar, Toaster, TooltipLayer, ZoomIndicator } from "./components/shell/overlays";
@@ -57,10 +58,8 @@ export default function App() {
   const load = useData((s) => s.load);
   const lang = usePrefs((s) => s.lang);
   useEffect(() => {
-    load().finally(() => {
-      const s = document.getElementById("splash");
-      if (s) { s.classList.add("gone"); setTimeout(() => s.remove(), 500); }
-    });
+    load().finally(hideSplash);
+    setupCloseAnimation();
     scheduleAutoCheck();
   }, [load]);
   useEffect(() => { document.title = lang === "ar" ? "UniArchive — أرشيف الجامعة" : "UniArchive"; }, [lang]);

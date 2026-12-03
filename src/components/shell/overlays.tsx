@@ -251,6 +251,7 @@ export function JobBar() {
         return (
           <div key={j.id} className="u-rise relative flex w-72 items-center gap-3 overflow-hidden rounded-full border border-border bg-surface py-2 ps-4 pe-2 shadow-xl" style={{ animationName: "u-toast-in" }}>
             <div className="absolute inset-y-0 start-0 bg-accent-soft transition-[width] duration-300" style={{ width: `${pct}%` }} />
+            <div className="u-shimmer absolute inset-x-5 bottom-0 h-[2px] overflow-hidden rounded-full bg-accent/50" />
             <div className="relative min-w-0 flex-1">
               <div className="truncate text-[12.5px] font-medium">{j.label}</div>
               <div className="tabular text-[11px] text-muted" dir="auto">

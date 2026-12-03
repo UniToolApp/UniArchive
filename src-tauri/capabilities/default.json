@@ -1,0 +1,20 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Window controls for the custom title bar, events for update progress, and opening links/folders.",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-internal-toggle-maximize",
+    "core:window:allow-close",
+    "core:window:allow-start-dragging",
+    "core:window:allow-is-maximized",
+    "core:window:allow-set-fullscreen",
+    "core:event:default",
+    "opener:default",
+    { "identifier": "opener:allow-open-url", "allow": [{ "url": "https://github.com/*" }] },
+    "opener:allow-reveal-item-in-dir"
+  ]
+}

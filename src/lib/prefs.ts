@@ -89,6 +89,7 @@ interface PrefsState {
   lang: "ar" | "en";
   nav: NavLayout;
   autoUpdate: boolean;
+  autoOcr: boolean;
   lastDocId: string | null;
   columns: Record<string, string[]>;
   set: <K extends keyof Omit<PrefsState, "set" | "setNav">>(k: K, v: PrefsState[K]) => void;
@@ -106,6 +107,7 @@ export const usePrefs = create<PrefsState>((setState, get) => ({
   lang: load<"ar" | "en">("lang", "ar"),
   nav: loadNav(),
   autoUpdate: load<boolean>("autoUpdate", true),
+  autoOcr: load<boolean>("autoOcr", true),
   lastDocId: load<string | null>("lastDoc", null),
   columns: load<Record<string, string[]>>("columns", {}),
   set: (k, v) => {
@@ -129,12 +131,23 @@ export function resolvedTheme(): "light" | "dark" {
 
 /** Write the preferences onto <html>. */
 export function applyPrefs(fade = false) {
+  const d = document.documentElement;
+  const doc = document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } };
+  const next = resolvedTheme();
+  // Theme change: one GPU crossfade of the whole window (a View Transition snapshot) instead of
+  // transitioning the colours of every element, which made the switch lag.
+  if (fade && d.dataset.theme !== next && doc.startViewTransition && !prefersReducedMotion()) {
+    d.classList.add("vt-theme");
+    const vt = doc.startViewTransition(() => applyNow());
+    vt.finished.finally(() => d.classList.remove("vt-theme"));
+    return;
+  }
+  applyNow();
+}
+
+function applyNow() {
   const s = usePrefs.getState();
   const d = document.documentElement;
-  if (fade) {
-    d.classList.add("theme-fade");
-    window.setTimeout(() => d.classList.remove("theme-fade"), 450);
-  }
   d.dataset.theme = resolvedTheme();
   d.dataset.accent = s.accent;
   d.dataset.navtone = s.navTone;

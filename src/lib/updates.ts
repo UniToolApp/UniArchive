@@ -15,7 +15,7 @@ export interface Release {
   sumsUrl: string | null;
 }
 
-export type UpdErr = "offline" | "rate" | "cert" | "dns" | "timeout" | "blocked" | "damaged" | "notfound" | "unknown";
+export type UpdErr = "offline" | "rate" | "cert" | "dns" | "timeout" | "blocked" | "damaged" | "notfound" | "install" | "installCancelled" | "unknown";
 
 interface UpdState {
   checking: boolean;
@@ -24,6 +24,7 @@ interface UpdState {
   lastChecked: number | null;
   error: { code: UpdErr; detail: string } | null;
   download: { received: number; total: number; phase: "downloading" | "verifying" | "ready"; file?: string } | null;
+  installing: boolean;
   check: (force?: boolean) => Promise<void>;
   downloadLatest: () => Promise<void>;
   install: () => Promise<void>;
@@ -97,6 +98,7 @@ export const useUpdates = create<UpdState>((set, get) => ({
   lastChecked: Number(localStorage.getItem("uniarchive.updChecked")) || null,
   error: null,
   download: null,
+  installing: false,
 
   check: async (force = false) => {
     if (get().checking) return;
@@ -142,7 +144,21 @@ export const useUpdates = create<UpdState>((set, get) => ({
 
   install: async () => {
     const f = get().download?.file;
-    if (f) await invoke("install_update", { fileName: f });
+    if (!f || get().installing) return;
+    set({ installing: true, error: null });
+    try {
+      // On success the app closes and the installer reopens it when done.
+      await invoke("install_update", { fileName: f });
+    } catch (e) {
+      const detail = e instanceof Error ? e.message : String(e);
+      const gone = detail.includes("installer not found");
+      set({
+        installing: false,
+        // A missing file means the download has to be done again.
+        download: gone ? null : get().download,
+        error: { code: detail.includes("cancelled") ? "installCancelled" : gone ? "damaged" : "install", detail },
+      });
+    }
   },
 }));
 

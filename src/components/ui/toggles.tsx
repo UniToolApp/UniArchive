@@ -105,3 +105,28 @@ export function Segmented<V extends string>({ value, options, onChange, classNam
     </div>
   );
 }
+
+/** Our own slider: a styled range input with a filled track (−100…100 style values centre the fill). */
+export function Slider({ value, onChange, min, max, step = 1, centered, className, "aria-label": ariaLabel }: {
+  value: number; onChange: (v: number) => void; min: number; max: number; step?: number; centered?: boolean; className?: string; "aria-label"?: string;
+}) {
+  const pct = ((value - min) / (max - min)) * 100;
+  const mid = centered ? ((0 - min) / (max - min)) * 100 : 0;
+  const a = Math.min(pct, mid);
+  const b = Math.max(pct, mid);
+  return (
+    <input
+      type="range"
+      dir="ltr"
+      aria-label={ariaLabel}
+      min={min}
+      max={max}
+      step={step}
+      value={value}
+      onChange={(e) => onChange(Number(e.target.value))}
+      onDoubleClick={() => centered && onChange(0)}
+      className={cn("u-range", className)}
+      style={{ ["--a" as string]: `${a}%`, ["--b" as string]: `${b}%` }}
+    />
+  );
+}

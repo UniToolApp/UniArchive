@@ -20,7 +20,7 @@ import { Segmented, Switch } from "./ui/toggles";
 type PdfDoc = Awaited<ReturnType<typeof openPdf>>;
 
 /** One labelled row of the settings column. */
-function Row({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
+export function Row({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
   return (
     <div className={cn("grid gap-1.5", className)}>
       <span className="text-[12px] font-semibold text-muted">{label}</span>
@@ -30,7 +30,7 @@ function Row({ label, children, className }: { label: string; children: React.Re
 }
 
 /** − n + stepper (our own number control). */
-function Stepper({ value, onChange, min, max, step = 1, suffix, ariaLabel }: {
+export function Stepper({ value, onChange, min, max, step = 1, suffix, ariaLabel }: {
   value: number; onChange: (v: number) => void; min: number; max: number; step?: number; suffix?: string; ariaLabel: string;
 }) {
   const clamp = (v: number) => Math.min(max, Math.max(min, Math.round(v)));

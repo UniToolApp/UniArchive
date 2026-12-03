@@ -1,6 +1,9 @@
 import { useMemo, useState } from "react";
+import { ScanLine } from "lucide-react";
+import { ScanDialog } from "../components/scan-dialog";
 import { FilePlus2, FolderInput, Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { normalize } from "../lib/cn";
+import { searchKey } from "../lib/ocr";
 import { useT } from "../lib/i18n";
 import { pickFiles } from "../lib/native";
 import { navigate } from "../lib/router";
@@ -41,6 +44,7 @@ export function DocumentsPage({ preset }: { preset: Preset }) {
   const fixedKind: DocKind | null = preset === "incoming" ? "incoming" : preset === "outgoing" ? "outgoing" : null;
   const dropKind: DocKind = fixedKind ?? "incoming";
   const dragging = useFileDrop((f) => importFiles(f, dropKind));
+  const [scanOpen, setScanOpen] = useState(false);
 
   const base = useMemo(() => {
     let l = liveDocs(docs);
@@ -60,7 +64,7 @@ export function DocumentsPage({ preset }: { preset: Preset }) {
       if (from && d.date < from) return false;
       if (to && d.date > to) return false;
       if (starred && !d.starred) return false;
-      if (n && !normalize(`${d.number} ${d.subject} ${d.summary} ${d.party} ${d.tags.join(" ")} ${d.attachments.map((a) => a.name).join(" ")}`).includes(n)) return false;
+      if (n && !searchKey(d, normalize).includes(n)) return false;
       return true;
     });
     const cmp: Record<Sort, (a: ArchiveDoc, b: ArchiveDoc) => number> = {
@@ -99,6 +103,10 @@ export function DocumentsPage({ preset }: { preset: Preset }) {
         subtitle={t(`sub.${preset}`)}
         actions={
           <>
+            <Button onClick={() => setScanOpen(true)} title={t("scan.newDoc")}>
+              <ScanLine />
+              {t("scan.button")}
+            </Button>
             <Button onClick={async () => importFiles(await pickFiles(), dropKind)} title={t("list.bulkImportHint")}>
               <FolderInput />
               {t("list.bulkImport")}
@@ -168,10 +176,15 @@ export function DocumentsPage({ preset }: { preset: Preset }) {
         ) : filtered.length === 0 ? (
           <EmptyState title={t("list.noMatch")} body={t("list.noMatchBody")} action={<Button onClick={clear}>{t("common.clear")}</Button>} />
         ) : (
-          <DocTable docs={filtered} tableId={preset} />
+          <DocTable docs={filtered} tableId={preset} query={q} />
         )}
       </Card>
       <DropOverlay show={dragging} title={t("drop.title")} body={t("drop.body")} />
+      <ScanDialog
+        open={scanOpen}
+        onClose={() => setScanOpen(false)}
+        onSave={(file, o) => importFiles([file], dropKind, { scanned: true, subject: t("scan.title"), ocr: o.ocr })}
+      />
     </Page>
   );
 }

@@ -14,7 +14,7 @@ interface DataState {
   trash: (ids: string[]) => Promise<void>;
   restore: (ids: string[]) => Promise<void>;
   purge: (ids: string[]) => Promise<void>;
-  attach: (docId: string, files: File[]) => Promise<void>;
+  attach: (docId: string, files: File[], opts?: { scanned?: boolean; ocr?: boolean }) => Promise<void>;
   detach: (docId: string, attId: string) => Promise<void>;
   saveDepartment: (d: Department) => Promise<void>;
   deleteDepartment: (id: string) => Promise<void>;
@@ -160,16 +160,18 @@ export const useData = create<DataState>((set, get) => ({
     notifyBadges();
   },
 
-  attach: async (docId, files) => {
+  attach: async (docId, files, opts) => {
     const doc = get().docs.find((d) => d.id === docId);
     if (!doc) return;
     const metas: AttachmentMeta[] = [];
     for (const f of files) {
-      const m: AttachmentMeta = { id: uid(), name: f.name, type: f.type || guessType(f.name), size: f.size, addedAt: Date.now() };
+      const m: AttachmentMeta = { id: uid(), name: f.name, type: f.type || guessType(f.name), size: f.size, addedAt: Date.now(), ...(opts?.scanned ? { scanned: true } : {}) };
       await db.files.put(m.id, f);
       metas.push(m);
     }
     await get().saveDoc({ ...doc, attachments: [...doc.attachments, ...metas] }, "attached", { silentUndo: true });
+    // Read the new files' text in the background (loaded lazily: the OCR engine is large).
+    import("./ocr").then((m) => m.autoOcr(docId, metas, opts?.ocr));
   },
 
   detach: async (docId, attId) => {

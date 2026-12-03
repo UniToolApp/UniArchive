@@ -37,9 +37,9 @@ function ThemeIcon({ className }: { className?: string }) {
 
 /* ───────────── One navigation item (all variants) ───────────── */
 function NavItem({
-  id, label, Icon, variant, mini, active, badge, onClick, group, iconClass, hideable, compact,
+  id, label, Icon, variant, mini, active, badge, onClick, group, iconClass, hideable, compact, tight,
 }: {
-  id: string; label: string; Icon: LucideIcon; variant: Variant; mini?: boolean; active: boolean; badge?: number; compact?: boolean;
+  id: string; label: string; Icon: LucideIcon; variant: Variant; mini?: boolean; active: boolean; badge?: number; compact?: boolean; tight?: boolean;
   onClick: () => void; group?: string; iconClass?: string; hideable?: boolean;
 }) {
   const arrange = useOverlay((s) => s.arrange);
@@ -116,7 +116,9 @@ function NavItem({
           type="button"
           {...common}
           className={cn(
-            "group relative z-[1] flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12.5px] whitespace-nowrap outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-accent-on-dark/60",
+            "group relative z-[1] flex items-center rounded-md py-1.5 whitespace-nowrap",
+            tight ? "gap-1 px-[7px] text-[12px]" : "gap-1.5 px-2.5 text-[12.5px]",
+            " outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-accent-on-dark/60",
             active ? "font-semibold text-sidebar-strong" : "text-sidebar-fg hover:text-sidebar-strong",
             arrange && "u-jiggle",
           )}
@@ -324,24 +326,30 @@ export function TopBar({ auto }: { auto?: boolean }) {
   const active = useActiveKey();
   const lang = usePrefs((s) => s.lang);
   const order = JSON.stringify(groups.map((g) => g.items.map((i) => i.id)));
-  // When the labels don't fit, idle items fold to icons (with tooltips); they unfold once there is room again.
-  const [compact, setCompact] = useState(false);
-  const fullW = useRef(0);
+  // Icons and labels always; when they don't fit the bar tightens step by step, and only a really small
+  // window folds idle items to icons (with tooltips):
+  // 0 normal · 1 tighter spacing · 2 the system group (settings, updates, trash) as icons ·
+  // 3 the setup group as icons too (the archive pages keep their labels) · 4 every idle item as icons.
+  const [level, setLevel] = useState(0);
+  const widths = useRef<number[]>([]);
   useLayoutEffect(() => {
     const n = navRef.current;
     if (!n) return;
     const check = () => {
-      if (!compact) {
-        if (n.scrollWidth > n.clientWidth + 1) { fullW.current = n.scrollWidth; setCompact(true); }
-      } else if (n.clientWidth >= fullW.current + 8) setCompact(false);
+      if (n.scrollWidth > n.clientWidth + 1 && level < 4) {
+        widths.current[level] = n.scrollWidth;
+        setLevel(level + 1);
+      } else if (level > 0 && n.clientWidth >= (widths.current[level - 1] ?? Infinity) + 8) setLevel(level - 1);
     };
     check();
     const ro = new ResizeObserver(check);
     ro.observe(n);
     return () => ro.disconnect();
-  }, [compact, order, lang, !!pinned]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { setCompact(false); }, [order, lang]);
-  const box = usePill(navRef, active, [order, lang, !!pinned, arrange, compact]);
+  }, [level, order, lang, !!pinned]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setLevel(0); widths.current = []; }, [order, lang]);
+  const tight = level >= 1;
+  const compact = level >= 4;
+  const box = usePill(navRef, active, [order, lang, !!pinned, arrange, level]);
   const glide = useGlide();
   useFlip(navRef, order);
 
@@ -349,10 +357,14 @@ export function TopBar({ auto }: { auto?: boolean }) {
     <header
       ref={ref}
       data-tauri-drag-region
-      className={cn("chrome no-print relative z-30 flex h-14 w-full shrink-0 select-none items-center gap-3 bg-sidebar ps-4 text-sidebar-fg", document.documentElement.dataset.navtone === "light" && "border-b border-border")}
+      className={cn("chrome no-print relative z-30 flex h-14 w-full shrink-0 select-none items-center gap-3 bg-sidebar pe-2 text-sidebar-fg", document.documentElement.dataset.navtone === "light" && "border-b border-border")}
       style={{ viewTransitionName: auto ? undefined : "nav-top" }}
     >
-      <div data-tauri-drag-region className="font-display shrink-0 text-[18px] font-bold tracking-tight text-sidebar-strong">UniArchive</div>
+      <WindowButtons height={56} />
+      <div data-tauri-drag-region className="flex shrink-0 flex-col leading-none">
+        <span data-tauri-drag-region className="font-display text-[18px] font-bold tracking-tight text-sidebar-strong">UniArchive</span>
+        <span data-tauri-drag-region className="tabular mt-0.5 text-[9.5px] text-sidebar-muted" dir="ltr" style={{ textAlign: "start" }}>v{APP_VERSION}</span>
+      </div>
       <nav ref={navRef} data-tauri-drag-region className="bar-scroll no-scrollbar relative flex h-full min-w-0 flex-1 items-center overflow-x-auto">
         {box && (
           <span
@@ -365,16 +377,16 @@ export function TopBar({ auto }: { auto?: boolean }) {
         )}
         {groups.map((g, gi) => (
           <div key={g.id} data-tauri-drag-region className="flex items-center">
-            {gi > 0 && <span className="mx-1.5 h-5 w-px shrink-0 bg-white/10" />}
+            {gi > 0 && <span className={cn("h-5 w-px shrink-0 bg-white/10", tight ? "mx-1" : "mx-1.5")} />}
             {g.items.map((it) => (
-              <NavItem key={it.id} {...it} variant="top" group={g.id} active={active === it.id} compact={compact && !arrange} />
+              <NavItem key={it.id} {...it} variant="top" group={g.id} active={active === it.id} tight={tight} compact={!arrange && (compact || (level >= 2 && g.id === "system") || (level >= 3 && g.id === "setup"))} />
             ))}
           </div>
         ))}
         {pinned && (
           <div data-tauri-drag-region className="flex items-center">
             <span className="mx-1.5 h-5 w-px shrink-0 bg-white/10" />
-            <NavItem {...pinned} label={truncate(pinned.label, 22)} variant="top" active={active === "pinned"} compact={compact} />
+            <NavItem {...pinned} label={truncate(pinned.label, 22)} variant="top" active={active === "pinned"} tight={tight} compact={compact} />
           </div>
         )}
         <span data-tauri-drag-region className="h-full min-w-4 flex-1" />
@@ -391,11 +403,6 @@ export function TopBar({ auto }: { auto?: boolean }) {
       <ToolButton title={resolvedTheme() === "dark" ? t("nav.themeLight") : t("nav.themeDark")} onClick={toggleTheme}>
         <ThemeIcon />
       </ToolButton>
-      <div data-tauri-drag-region className="hidden shrink-0 flex-col items-end text-[10.5px] leading-tight text-sidebar-muted 2xl:flex" dir="ltr">
-        <span data-tauri-drag-region className="text-sidebar-fg">{t("app.credit")}</span>
-        <span data-tauri-drag-region>UniArchive v{APP_VERSION}</span>
-      </div>
-      <WindowButtons height={56} />
       <ArrangeHint />
     </header>
   );
@@ -655,12 +662,12 @@ export function Dock({ auto }: { auto?: boolean }) {
 /* ───────────── Slim title bar (32 px) ───────────── */
 export function TitleBar() {
   return (
-    <div data-tauri-drag-region className="chrome no-print flex h-8 shrink-0 select-none items-center gap-2 bg-sidebar ps-3 text-sidebar-fg">
+    <div data-tauri-drag-region className="chrome no-print flex h-8 shrink-0 select-none items-center gap-2 bg-sidebar pe-3 text-sidebar-fg">
+      <WindowButtons height={32} />
       <img src="/app-mark.svg" alt="" className="size-4" draggable={false} />
       <span data-tauri-drag-region className="font-display text-[12.5px] font-bold text-sidebar-strong">UniArchive</span>
       <span data-tauri-drag-region className="tabular text-[11px] text-sidebar-muted" dir="ltr">v{APP_VERSION}</span>
       <span data-tauri-drag-region className="h-full flex-1" />
-      <WindowButtons height={32} />
     </div>
   );
 }

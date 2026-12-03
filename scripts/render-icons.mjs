@@ -1,12 +1,12 @@
-// Renders public/icon.svg to PNGs with the pre-installed Chromium (Playwright):
-//   docs/assets/icon.png (512), docs/assets/social-preview.png (1280×640) and src-tauri/icons/icon-1024.png,
-// then run `npx tauri icon src-tauri/icons/icon-1024.png` to write every app/installer size.
+// Renders the app icon (public/app-mark.svg) to PNGs with the pre-installed Chromium (Playwright):
+//   docs/assets/icon.png (512), docs/assets/icon-1024.png and docs/assets/social-preview.png (1280×640).
+// To regenerate every app/installer size: npx tauri icon docs/assets/icon-1024.png
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
 const { chromium } = createRequire(import.meta.url)("playwright"); // pre-installed globally or as a dev tool
 
-const svg = readFileSync("public/icon.svg", "utf8");
+const svg = readFileSync("public/app-mark.svg", "utf8");
 const browser = await chromium.launch();
 const page = await browser.newPage({ deviceScaleFactor: 1 });
 
@@ -17,7 +17,7 @@ async function shot(html, w, h, path) {
 }
 const icon = (s) => svg.replace("<svg ", `<svg width="${s}" height="${s}" style="display:block" `);
 
-await shot(icon(1024), 1024, 1024, "src-tauri/icons/icon-1024.png");
+await shot(icon(1024), 1024, 1024, "docs/assets/icon-1024.png");
 await shot(icon(512), 512, 512, "docs/assets/icon.png");
 await shot(
   `<div style="width:1280px;height:640px;display:flex;align-items:center;gap:56px;padding:0 110px;box-sizing:border-box;
@@ -32,4 +32,4 @@ await shot(
   1280, 640, "docs/assets/social-preview.png",
 );
 await browser.close();
-console.log("rendered icon-1024.png, docs/assets/icon.png, docs/assets/social-preview.png");
+console.log("rendered docs/assets/icon.png, icon-1024.png and docs/assets/social-preview.png");

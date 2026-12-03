@@ -21,12 +21,11 @@ A Windows desktop app that archives a university's letters and records with thei
 
 ## الأيقونة وشاشة البداية · Icon and splash
 
-الأيقونة وشاشة البداية والإغلاق مبنية على وصفة UniOMR («App icon, splash and close animations»): نفس البلاطة والتدرجات والحافة والظل والشريط الذهبي، والاختلاف فقط في رموز الورقة (مجلدات بدل الفقاعات).
+شاشة البداية والإغلاق مبنية على وصفة UniOMR («App icon, splash and close animations»): الأيقونة تقفز للداخل، والهالة الذهبية تتفتح، والورقة تطلع من الصندوق، والنقاط تظهر وحدة بعد الثانية، وشريط ذهبي لامع. عند الإغلاق يظهر «تم حفظ عملك».
 
 ```bash
-node scripts/make-icon.mjs                    # يكتب public/icon.svg و app-mark.svg ونسخة شاشة البداية والإغلاق في index.html
-node scripts/render-icons.mjs                 # يرسم PNG بحجم 1024 وصور docs/assets
-npx tauri icon src-tauri/icons/icon-1024.png  # كل أحجام الأيقونة وأيقونة المثبّت
+NODE_PATH=$(npm root -g) node scripts/render-icons.mjs   # docs/assets/icon.png و icon-1024.png وصورة المشاركة
+npx tauri icon docs/assets/icon-1024.png                 # كل أحجام الأيقونة
 ```
 
 ## التشغيل · Development

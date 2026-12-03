@@ -4,7 +4,6 @@ import { usePrefs } from "./prefs";
 const ar = {
   "app.name": "UniArchive",
   "app.tagline": "أرشيف الجامعة الإلكتروني",
-  "app.credit": "م. علي أحمد علي",
   "app.bye": "تم حفظ عملك",
 
   "group.setup": "الإعداد",
@@ -437,7 +436,6 @@ export type TKey = keyof typeof ar;
 const en: Record<TKey, string> = {
   "app.name": "UniArchive",
   "app.tagline": "University digital archive",
-  "app.credit": "Eng. Ali Ahmed Ali",
   "app.bye": "Your work is saved",
 
   "group.setup": "Setup",

@@ -2,7 +2,7 @@
 name = "uniarchive"
 version = "1.1.0"
 description = "UniArchive — university digital archive"
-authors = ["Eng. Ali Ahmed Ali"]
+authors = ["UniArchive"]
 edition = "2021"
 rust-version = "1.77"
 

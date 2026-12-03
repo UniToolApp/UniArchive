@@ -32,7 +32,7 @@
   "bundle": {
     "active": true,
     "targets": ["nsis", "msi"],
-    "publisher": "Eng. Ali Ahmed Ali",
+    "publisher": "UniArchive",
     "category": "Productivity",
     "shortDescription": "University digital archive",
     "longDescription": "UniArchive keeps a university's incoming and outgoing letters, orders and records with their scanned copies — offline, in Arabic and English.",

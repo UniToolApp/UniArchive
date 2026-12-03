@@ -235,3 +235,16 @@ dialog { padding: 0; color: var(--fg); }
 @keyframes u-shimmer { from { transform: translateX(-110%) } to { transform: translateX(260%) } }
 :root[dir="rtl"] .u-shimmer::after { animation-direction: reverse; }
 @keyframes u-badge-pop { 0% { transform: scale(.4) } 55% { transform: scale(1.25) } 100% { transform: scale(1) } }
+
+/* Print stage: pages chosen in our print dialog. Only it reaches the paper while html.printing is set. */
+#print-stage { display: none; }
+html.printing { zoom: 1 !important; }
+@media print {
+  html.printing, html.printing body { background: #fff !important; height: auto !important; overflow: visible !important; }
+  html.printing body > *:not(#print-stage) { display: none !important; }
+  html.printing #print-stage { display: block; }
+  #print-stage .pp { display: flex; align-items: center; justify-content: center; width: 100%; overflow: hidden; break-after: page; break-inside: avoid; }
+  #print-stage .pp:last-child { break-after: auto; }
+  #print-stage img { display: block; }
+  #print-stage img.fit { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }
+}

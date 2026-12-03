@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 
-type PdfDoc = { numPages: number; getPage: (n: number) => Promise<PdfPage>; destroy: () => void };
+type PdfDoc = { numPages: number; getPage: (n: number) => Promise<PdfPage>; loadingTask?: { destroy: () => Promise<void> } };
 type PdfPage = { getViewport: (o: { scale: number }) => { width: number; height: number }; render: (o: { canvasContext: CanvasRenderingContext2D; viewport: unknown; canvas: HTMLCanvasElement }) => { promise: Promise<void> } };
 
 /** Our own PDF viewer (pdf.js, bundled locally): pages on the desk, zoom and page counter. No browser PDF chrome. */
-export function PdfViewer({ blob }: { blob: Blob }) {
+export function PdfViewer({ blob, onPage }: { blob: Blob; onPage?: (n: number) => void }) {
   const [doc, setDoc] = useState<PdfDoc | null>(null);
   const [scale, setScale] = useState(1.1);
   const [page, setPage] = useState(1);
@@ -27,7 +27,7 @@ export function PdfViewer({ blob }: { blob: Blob }) {
         if (!dead) setErr(String(e));
       }
     })();
-    return () => { dead = true; d?.destroy(); };
+    return () => { dead = true; d?.loadingTask?.destroy().catch(() => {}); };
   }, [blob]);
 
   // Render every page into its canvas whenever the zoom changes.
@@ -57,7 +57,7 @@ export function PdfViewer({ blob }: { blob: Blob }) {
     const mid = w.scrollTop + w.clientHeight / 3;
     const pages = Array.from(w.querySelectorAll<HTMLElement>("canvas[data-p]"));
     const cur = pages.findLast((c) => c.offsetTop <= mid);
-    if (cur) setPage(Number(cur.dataset.p));
+    if (cur) { setPage(Number(cur.dataset.p)); onPage?.(Number(cur.dataset.p)); }
   };
 
   if (err) return <div className="p-6 text-center text-[13px] text-danger" dir="ltr">{err}</div>;

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CheckCircle2, Download, Eye, FileX2, History, Link2, Lock, MapPin, MoreHorizontal, Paperclip, Plus, RotateCcw, Save, Star, Trash2, X,
+  Printer,
 } from "lucide-react";
 import { cn, formatBytes, normalize } from "../lib/cn";
 import { fmtDate, useT } from "../lib/i18n";
@@ -23,6 +24,7 @@ import { EmptyState } from "../components/ui/empty";
 import { Badge, Dot } from "../components/ui/badge";
 import { Popover } from "../components/ui/popover";
 import { PdfViewer } from "../components/ui/pdf-viewer";
+import { PrintDialog } from "../components/print-dialog";
 import { DocIcon, DropOverlay, StatusBadge, useFileDrop } from "./common";
 
 /* ───────────── Open-document tabs (gliding underline, middle-click closes, drag to reorder) ───────────── */
@@ -78,27 +80,56 @@ function Preview({ att, onClose }: { att: { id: string; name: string; type: stri
   const t = useT();
   const [url, setUrl] = useState<string | null>(null);
   const [blob, setBlob] = useState<Blob | null>(null);
+  const [page, setPage] = useState(1);
+  const [printing, setPrinting] = useState(false);
   useEffect(() => {
     if (!att) return;
     let u: string | null = null;
-    db.files.get(att.id).then((b) => { if (b) { setBlob(b); u = URL.createObjectURL(b.type ? b : new Blob([b], { type: att.type })); setUrl(u); } });
+    setPage(1);
+    db.files.get(att.id).then((b) => { if (b) { const typed = b.type ? b : new Blob([b], { type: att.type }); setBlob(typed); u = URL.createObjectURL(typed); setUrl(u); } });
     return () => { if (u) URL.revokeObjectURL(u); setUrl(null); setBlob(null); };
   }, [att]);
   const save = async () => { if (!att) return; const b = await db.files.get(att.id); if (b) await saveExport(att.name, b); };
+  const isImage = !!att && att.type.startsWith("image/") && att.type !== "image/tiff";
+  const isPdf = att?.type === "application/pdf";
+  const canPrint = !!blob && (isImage || isPdf);
+  // Ctrl+P prints the open attachment with our dialog (never the browser's).
+  useEffect(() => {
+    if (!att) return;
+    const k = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "p") { e.preventDefault(); e.stopPropagation(); if (canPrint) setPrinting(true); }
+    };
+    window.addEventListener("keydown", k, true);
+    return () => window.removeEventListener("keydown", k, true);
+  }, [att, canPrint]);
   return (
-    <Dialog open={!!att} onClose={onClose} wide className="w-[min(96vw,1000px)]" title={<span dir="auto">{att?.name}</span>} footer={<><Button onClick={save}><Download />{t("doc.saveCopy")}</Button><Button variant="primary" onClick={onClose}>{t("common.close")}</Button></>}>
-      <div className="grid min-h-[60vh] place-items-center rounded-lg bg-canvas p-3">
-        {!url ? (
-          <div className="u-skel h-[60vh] w-full" />
-        ) : att?.type.startsWith("image/") && att.type !== "image/tiff" ? (
-          <img src={url} alt={att.name} className="u-pop max-h-[70vh] rounded shadow-xl" />
-        ) : att?.type === "application/pdf" && blob ? (
-          <PdfViewer blob={blob} />
-        ) : (
-          <EmptyState art={<FileX2 className="size-14 text-muted" />} title={att?.name ?? ""} body={t("doc.saveCopy")} action={<Button onClick={save}><Download />{t("doc.saveCopy")}</Button>} />
-        )}
-      </div>
-    </Dialog>
+    <>
+      <Dialog
+        open={!!att}
+        onClose={onClose}
+        wide
+        className="w-[min(96vw,1000px)]"
+        title={<span dir="auto">{att?.name}</span>}
+        footer={<>
+          <Button onClick={save}><Download />{t("doc.saveCopy")}</Button>
+          {canPrint && <Button onClick={() => setPrinting(true)} title={`${t("common.print")} (Ctrl P)`}><Printer />{t("common.print")}</Button>}
+          <Button variant="primary" onClick={onClose}>{t("common.close")}</Button>
+        </>}
+      >
+        <div className="grid min-h-[60vh] place-items-center rounded-lg bg-canvas p-3">
+          {!url ? (
+            <div className="u-skel h-[60vh] w-full" />
+          ) : isImage ? (
+            <img src={url} alt={att?.name} className="u-pop max-h-[70vh] rounded shadow-xl" />
+          ) : isPdf && blob ? (
+            <PdfViewer blob={blob} onPage={setPage} />
+          ) : (
+            <EmptyState art={<FileX2 className="size-14 text-muted" />} title={att?.name ?? ""} body={t("print.unsupported")} action={<Button onClick={save}><Download />{t("doc.saveCopy")}</Button>} />
+          )}
+        </div>
+      </Dialog>
+      <PrintDialog open={printing && canPrint} onClose={() => setPrinting(false)} blob={blob} kind={isPdf ? "pdf" : "image"} name={att?.name ?? ""} currentPage={page} />
+    </>
   );
 }
 

@@ -86,5 +86,5 @@ jobs:
           gh release view $tag 2>$null
           if ($LASTEXITCODE -eq 0) { Write-Host "Release $tag already exists — skipping."; exit 0 }
           $global:LASTEXITCODE = 0
-          node scripts/release-notes.mjs $v > notes.md
+          node scripts/release-notes.mjs $v "${{ github.sha }}" > notes.md
           gh release create $tag out/* --title "UniArchive $tag" --notes-file notes.md --target "${{ github.sha }}"

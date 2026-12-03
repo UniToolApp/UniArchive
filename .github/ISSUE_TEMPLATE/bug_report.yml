@@ -1,0 +1,71 @@
+name: "🐞 الإبلاغ عن مشكلة — Bug report"
+description: "شيء لا يعمل كما يجب في البرنامج. Something in UniArchive doesn't work as expected."
+title: "[مشكلة] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        شكراً للإبلاغ! كلما كانت التفاصيل أوضح كان الإصلاح أسرع.
+        Thanks for reporting! The clearer the details, the faster the fix.
+  - type: input
+    id: version
+    attributes:
+      label: "رقم الإصدار — Version"
+      description: "يظهر تحت اسم البرنامج في الشريط، مثل v1.2.0. Shown under the app name in the bar."
+      placeholder: "v1.2.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: "أين حدثت المشكلة؟ — Where?"
+      options:
+        - "التثبيت أو التحديث — Install / update"
+        - "تسجيل الوثائق وتعديلها — Registering / editing documents"
+        - "المرفقات والمعاينة — Attachments / preview"
+        - "المسح الضوئي — Scanning"
+        - "قراءة النصوص (OCR) — Text recognition"
+        - "البحث — Search"
+        - "الطباعة — Printing"
+        - "المتابعة — Follow-up"
+        - "التقارير والتصدير — Reports / export"
+        - "النسخ الاحتياطي والبيانات — Backup / data"
+        - "الواجهة والإعدادات — Interface / settings"
+        - "شيء آخر — Something else"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: "ماذا حدث؟ — What happened?"
+      description: "اكتب رسالة الخطأ كما ظهرت إن وُجدت. Include any error message."
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "خطوات إعادة المشكلة — Steps to reproduce"
+      placeholder: |
+        1. فتحت وثيقة واردة
+        2. ضغطت «مسح ضوئي» واخترت وحدة التغذية
+        3. ...
+  - type: textarea
+    id: expected
+    attributes:
+      label: "ماذا كنت تتوقع؟ — What did you expect?"
+  - type: input
+    id: device
+    attributes:
+      label: "الماسح أو الطابعة (إن كانت لها علاقة) — Scanner or printer, if related"
+      placeholder: "Canon LiDE 300 / HP LaserJet M404"
+  - type: textarea
+    id: screens
+    attributes:
+      label: "صور الشاشة — Screenshots"
+      description: "اسحب الصور هنا. لا ترفع كتباً أو وثائق فيها بيانات حقيقية أو سرية. Drag images here; don't upload real or confidential documents."
+  - type: input
+    id: windows
+    attributes:
+      label: "نسخة ويندوز — Windows version"
+      placeholder: "Windows 11"
